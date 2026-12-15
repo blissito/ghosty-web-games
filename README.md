@@ -3,9 +3,9 @@
 One sentence in, a live web game out. An open source [Agent Skill](https://agentskills.io) for Claude Code, Codex and
 [Ghosty](https://www.ghosty.studio).
 
-**[Play the games](https://blissito.github.io/ghosty-web-games/)** · [Last Light](https://last-light.ghosty.page) · [Star Catcher](https://star-catcher.ghosty.page)
+**[Play the games](https://blissito.github.io/ghosty-web-games/)** · [Nubes](https://nubes.ghosty.page) · [Last Light](https://last-light.ghosty.page) · [Star Catcher](https://star-catcher.ghosty.page)
 
-![Last Light](docs/last-light.webp)
+![Nubes, a live multiplayer game made with Ghosty](docs/nubes.webp)
 
 ## Install
 
