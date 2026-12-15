@@ -94,7 +94,8 @@ losing. Never edit the state by hand to make it pass. If something fails, do one
 
 ## Deliver (2–3 lines)
 
-What the game is, how to play it on keyboard and phone, the URL, and one idea for the next version. If something did
+What the game is, how to play it on keyboard and phone, the URL, and one idea for the next version. On a free
+account, also say that the game stays live for 30 days unless they pin it (3 unpinned games per account). If something did
 not pass, say so.
 
 ## Multiplayer, rankings and cloud saves: EXPERIMENTAL

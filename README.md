@@ -16,7 +16,7 @@ npm i -g @ghostystudio/cli && ghosty login
 
 Then ask your agent: *"Make me a game where a lighthouse guides boats home."*
 
-In Ghosty there is nothing to install: just ask for a game.
+Nothing to install? [Ask Ghosty in your browser](https://www.ghosty.studio/c/new?q=Make%20me%20a%20web%20game%20where%20a%20lighthouse%20guides%20boats%20home).
 
 ## What it does
 
@@ -31,7 +31,16 @@ In Ghosty there is nothing to install: just ask for a game.
 | `ghosty cells deploy` | Publishes the game at its own URL |
 | `ghosty games playtest` | Plays it on desktop and phone, and returns screenshots, errors and fps |
 
-You need a Ghosty account; the free plan works. Free games pause after 30 days without changes.
+You need a Ghosty account; the free plan works.
+
+## Ghosty Studio already works this way
+
+Ghosty, the agent in [ghosty.studio](https://www.ghosty.studio), uses the method and the tools in this repo. Ask for a
+game in the chat and Ghosty designs it, tests it and gives you the link.
+
+**Host your games for free.** A free account publishes up to 3 games, each live for 30 days at its own `ghosty.page`
+address, with HTTPS and no card. Pin one to keep it live and remove the "Made with Ghosty" badge: $5 USD the first
+month, then $8 a month.
 
 ## Multiplayer
 
