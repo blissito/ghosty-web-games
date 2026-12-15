@@ -32,7 +32,7 @@
   .lang{border:1px solid var(--line);background:none;color:var(--ink);border-radius:99px;font-weight:600;font-size:15px;height:38px;padding:0 16px}
   .game{position:relative;aspect-ratio:3/4;border-radius:22px;overflow:hidden;background:var(--deep);box-shadow:0 0 0 1px var(--line),0 24px 50px rgba(0,0,0,.28)}
   .game img,.game iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
-  a.game{display:block} .cap{margin:14px 0 0;font-size:16px} .cap b{color:var(--ink)}
+  .cap{margin:14px 0 0;font-size:16px} .cap b{color:var(--ink)}
   .cards{display:grid;grid-template-columns:1fr 1fr;gap:40px;max-width:820px;margin-top:28px}
   .play{position:absolute;inset:0;width:100%;border:0;background:linear-gradient(transparent 60%,rgba(8,24,38,.75));color:#1d2a33;display:flex;align-items:center;justify-content:center;padding:0}
   .play span{background:var(--light);width:76px;height:76px;display:grid;place-items:center;border-radius:99px;transition:transform .18s cubic-bezier(.3,1.6,.6,1)} .play:hover span{transform:scale(1.06)}
@@ -56,7 +56,7 @@
       <p data-t="ask">Then ask: “Make me a game where a lighthouse guides boats home.”</p>
     </div>
     <div>
-      <a class="game" href="https://nubes.ghosty.page/" target="_blank" rel="noopener" data-title="Nubes"><img src="nubes.webp" alt="Nubes: Ghosty flies over pixel art islands collecting stars"><span class="play"><span><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M8 5.200v13.600a1 1 0 0 0 1.520.850l11-6.800a1 1 0 0 0 0-1.700l-11-6.800A1 1 0 0 0 8 5.200z"/></svg></span></span></a>
+      <div class="game" data-src="https://nubes.ghosty.page/" data-title="Nubes"><img src="nubes.webp" alt="Nubes: Ghosty flies over pixel art islands collecting stars"><button class="play" type="button" aria-label="Play Nubes"><span><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M8 5.200v13.600a1 1 0 0 0 1.520.850l11-6.800a1 1 0 0 0 0-1.700l-11-6.800A1 1 0 0 0 8 5.200z"/></svg></span></button></div>
       <p class="cap" data-t="nubes"><b>Nubes</b>: live multiplayer, made with Ghosty.</p>
     </div>
   </div>
@@ -86,8 +86,8 @@
 </main>
 <footer><span data-t="lic">MIT license. Made by</span> <a href="https://www.ghosty.studio">Ghosty Studio</a>. <a href="https://github.com/blissito/ghosty-web-games/blob/main/CREDITS.md" data-t="cred">Projects that shaped the rules</a></footer>
 <script>
-  for (const g of document.querySelectorAll("div.game")) g.querySelector("button").addEventListener("click", () => {
-    const f = document.createElement("iframe"); f.src = g.dataset.src; f.title = g.dataset.title; f.allow = "autoplay"; g.replaceChildren(f); f.addEventListener("load", () => { f.contentWindow.focus(); f.contentDocument.querySelector("canvas").focus({ preventScroll: true }); });
+  for (const g of document.querySelectorAll(".game")) g.querySelector("button").addEventListener("click", () => {
+    const f = document.createElement("iframe"); f.src = g.dataset.src; f.title = g.dataset.title; f.allow = "autoplay; fullscreen; gamepad"; g.replaceChildren(f); f.addEventListener("load", () => { f.contentWindow.focus(); f.contentDocument?.querySelector("canvas").focus({ preventScroll: true }); });
   });
   const ES = {
     "h1": "Escribe una frase.<br>Juega tu juego web.",
@@ -120,7 +120,7 @@
     for (const n of nodes) n.innerHTML = dict[n.dataset.t];
     langBtn.textContent = es ? "EN" : "ES"; langBtn.setAttribute("aria-label", es ? "Read in English" : "Leer en español");
     copy.title = es ? "Copiar" : "Copy"; copy.setAttribute("aria-label", copy.title);
-    for (const g of document.querySelectorAll(".game")) (g.querySelector("button") || (g.matches("a") ? g : null))?.setAttribute("aria-label", (es ? "Jugar " : "Play ") + g.dataset.title);
+    for (const g of document.querySelectorAll(".game")) g.querySelector(".play")?.setAttribute("aria-label", (es ? "Jugar " : "Play ") + g.dataset.title);
   }
   let saved = null; try { saved = localStorage.getItem("lang"); } catch {}
   const asked = new URLSearchParams(location.search).get("lang");
