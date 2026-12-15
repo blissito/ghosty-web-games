@@ -14,9 +14,9 @@ npx skills add blissito/ghosty-web-games
 npm i -g @ghostystudio/cli && ghosty login
 ```
 
-Then ask your agent: *"Make me a game where a lighthouse guides boats home."*
+Then ask your agent: *"Make me a game where a cat delivers pizzas across rooftops at night."*
 
-Nothing to install? [Ask Ghosty in your browser](https://www.ghosty.studio/c/new?q=Make%20me%20a%20web%20game%20where%20a%20lighthouse%20guides%20boats%20home).
+Nothing to install? [Ask Ghosty in your browser](https://www.ghosty.studio/c/new?q=Make%20me%20a%20pixel%20art%20web%20game%3A%20I%27m%20a%20cat%20delivering%20pizzas%2C%20jumping%20across%20rooftops%20at%20night.%20Every%20on-time%20delivery%20builds%20my%20combo%2C%20pigeons%20knock%20the%20pizza%20out%20of%20my%20paws%2C%20and%20it%20keeps%20getting%20faster.%20Add%208-bit%20music%2C%20make%20it%20work%20on%20phone%20and%20computer%2C%20and%20publish%20it%20so%20I%20can%20challenge%20my%20friends%20with%20the%20link.).
 
 ## What it does
 

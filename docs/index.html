@@ -55,8 +55,8 @@
       <h1 data-t="h1">One sentence in.<br>A live web game out.</h1>
       <p data-t="intro">web-games is an open source skill for Claude Code, Codex and Ghosty. Your agent designs the game, builds it, plays it on desktop and phone, and publishes it at its own URL.</p>
       <div class="cmd"><code id="cmd">npx skills add blissito/ghosty-web-games</code><button class="copy" type="button" aria-label="Copy" title="Copy"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.500V4.500A1.500 1.500 0 0 1 4.500 3h9A1.500 1.500 0 0 1 15 4.500V5"/></svg></button></div>
-      <p data-t="ask">Then ask: “Make me a game where a lighthouse guides boats home.”</p>
-      <p class="go"><a class="btn" href="https://www.ghosty.studio/c/new?q=Make%20me%20a%20web%20game%20where%20a%20lighthouse%20guides%20boats%20home" data-t="cta">Make one in Ghosty Studio</a> <span data-t="ctaP">Nothing to install: it opens with your message ready.</span></p>
+      <p data-t="ask">Then ask: “Make me a game where a cat delivers pizzas across rooftops at night.”</p>
+      <p class="go"><a class="btn" href="https://www.ghosty.studio/c/new?q=Make%20me%20a%20pixel%20art%20web%20game%3A%20I%27m%20a%20cat%20delivering%20pizzas%2C%20jumping%20across%20rooftops%20at%20night.%20Every%20on-time%20delivery%20builds%20my%20combo%2C%20pigeons%20knock%20the%20pizza%20out%20of%20my%20paws%2C%20and%20it%20keeps%20getting%20faster.%20Add%208-bit%20music%2C%20make%20it%20work%20on%20phone%20and%20computer%2C%20and%20publish%20it%20so%20I%20can%20challenge%20my%20friends%20with%20the%20link." data-t="cta">Make one in Ghosty Studio</a> <span data-t="ctaP">Nothing to install: it opens with your message ready.</span></p>
     </div>
     <div>
       <div class="game" data-src="https://nubes.ghosty.page/" data-title="Nubes"><img src="nubes.webp" alt="Nubes: Ghosty flies over pixel art islands collecting stars"><button class="play" type="button" aria-label="Play Nubes"><span><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M8 5.200v13.600a1 1 0 0 0 1.520.850l11-6.800a1 1 0 0 0 0-1.700l-11-6.800A1 1 0 0 0 8 5.200z"/></svg></span></button></div>
@@ -87,7 +87,7 @@
     <div>
       <h2 data-t="gsH">Ghosty Studio already works this way</h2>
       <p data-t="gsP">Ghosty, the agent in <a href="https://www.ghosty.studio">ghosty.studio</a>, uses the method and the tools in this repo. Ask for a game in the chat, on the web or on your phone, and Ghosty designs it, tests it and gives you the link.</p>
-      <p class="go"><a class="btn" href="https://www.ghosty.studio/c/new?q=Make%20me%20a%20web%20game%20where%20a%20lighthouse%20guides%20boats%20home" data-t="cta">Make one in Ghosty Studio</a></p>
+      <p class="go"><a class="btn" href="https://www.ghosty.studio/c/new?q=Make%20me%20a%20pixel%20art%20web%20game%3A%20I%27m%20a%20cat%20delivering%20pizzas%2C%20jumping%20across%20rooftops%20at%20night.%20Every%20on-time%20delivery%20builds%20my%20combo%2C%20pigeons%20knock%20the%20pizza%20out%20of%20my%20paws%2C%20and%20it%20keeps%20getting%20faster.%20Add%208-bit%20music%2C%20make%20it%20work%20on%20phone%20and%20computer%2C%20and%20publish%20it%20so%20I%20can%20challenge%20my%20friends%20with%20the%20link." data-t="cta">Make one in Ghosty Studio</a></p>
     </div>
     <div>
       <h2 data-t="hostH">Host your games for free</h2>
@@ -105,7 +105,7 @@
   for (const g of document.querySelectorAll(".game")) g.querySelector("button").addEventListener("click", () => {
     const f = document.createElement("iframe"); f.src = g.dataset.src; f.title = g.dataset.title; f.allow = "autoplay; fullscreen; gamepad"; g.replaceChildren(f); f.addEventListener("load", () => { f.contentWindow.focus(); f.contentDocument?.querySelector("canvas").focus({ preventScroll: true }); });
   });
-  const ASK = {"en": "https://www.ghosty.studio/c/new?q=Make%20me%20a%20web%20game%20where%20a%20lighthouse%20guides%20boats%20home", "es": "https://www.ghosty.studio/c/new?q=Hazme%20un%20juego%20web%20donde%20un%20faro%20gu%C3%ADa%20a%20los%20barcos%20a%20casa"};
+  const ASK = {"en": "https://www.ghosty.studio/c/new?q=Make%20me%20a%20pixel%20art%20web%20game%3A%20I%27m%20a%20cat%20delivering%20pizzas%2C%20jumping%20across%20rooftops%20at%20night.%20Every%20on-time%20delivery%20builds%20my%20combo%2C%20pigeons%20knock%20the%20pizza%20out%20of%20my%20paws%2C%20and%20it%20keeps%20getting%20faster.%20Add%208-bit%20music%2C%20make%20it%20work%20on%20phone%20and%20computer%2C%20and%20publish%20it%20so%20I%20can%20challenge%20my%20friends%20with%20the%20link.", "es": "https://www.ghosty.studio/c/new?q=Hazme%20un%20juego%20web%20en%20pixel%20art%3A%20soy%20un%20gato%20que%20reparte%20pizzas%20brincando%20entre%20azoteas%20de%20noche.%20Cada%20entrega%20a%20tiempo%20sube%20mi%20combo%2C%20las%20palomas%20me%20tiran%20la%20pizza%20y%20todo%20va%20cada%20vez%20m%C3%A1s%20r%C3%A1pido.%20Ponle%20m%C3%BAsica%208-bit%2C%20que%20se%20juegue%20en%20celular%20y%20computadora%2C%20y%20publ%C3%ADcalo%20para%20retar%20a%20mis%20amigos%20con%20la%20liga."};
   const ES = {
     "cta": "Haz uno en Ghosty Studio",
     "ctaP": "Sin instalar nada: se abre con tu mensaje listo.",
@@ -116,7 +116,7 @@
     "hostQ": "¿Quieres conservar uno? Fíjalo por $99 MXN el primer mes y $149 al mes después. Se queda en vivo y sin la marca «Hecha con Ghosty».",
     "h1": "Escribe una frase.<br>Juega tu juego web.",
     "intro": "web-games es una skill de código abierto para Claude Code, Codex y Ghosty. Tu agente diseña el juego, lo arma, lo prueba en computadora y celular, y lo publica en su propia liga.",
-    "ask": "Luego pídele: «Hazme un juego donde un faro guía a los barcos a casa».",
+    "ask": "Luego pídele: «Hazme un juego donde un gato reparte pizzas entre azoteas de noche».",
     "uses": "Lo que usa tu agente",
     "usesP": "La skill trabaja con las mismas herramientas que usa Ghosty. Entra una vez con una cuenta gratis.",
     "snd": "Sonidos",
