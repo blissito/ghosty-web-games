@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Star Catcher</title>
+<meta name="description" content="Catch the stars, dodge the meteors and keep your combo alive.">
+<style>
+  /* Base styles and the only utility classes this file uses: no Tailwind needed. */
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#0b1026;overscroll-behavior:none}
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+  h2,p{margin:0} button{font:inherit;padding:0;cursor:pointer}
+  .absolute{position:absolute}.relative{position:relative}.block{display:block}.flex{display:flex}.flex-col{flex-direction:column}
+  .items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}
+  .inset-0{inset:0}.inset-x-0{left:0;right:0}.bottom-0{bottom:0}.top-3{top:12px}.right-3{right:12px}
+  .w-full{width:100%}.h-full{height:100%}.w-11{width:44px}.h-11{height:44px}
+  .px-3{padding-left:12px;padding-right:12px}.py-6{padding-top:24px;padding-bottom:24px}.p-4{padding:16px}.mb-3{margin-bottom:12px}.mt-3{margin-top:12px}
+  .rounded-3xl{border-radius:24px}.rounded-full{border-radius:9999px}.overflow-hidden{overflow:hidden}.outline-none{outline:none}
+  .pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}
+  .text-center{text-align:center}.text-sm{font-size:14px;line-height:20px}.text-xl{font-size:20px}.text-2xl{font-size:24px;line-height:32px}.font-extrabold{font-weight:800}.tracking-tight{letter-spacing:-.025em}
+  @media (min-width:768px){.md\:text-4xl{font-size:36px;line-height:40px}}
+</style>
+</head>
+<body>
+<!-- Starter game: a little saucer catches stars and dodges meteors. Rewrite the GAME block with your design;
+     everything around it (screen, loop, input, juice, autoplay) already works. Change the id "jg" too. -->
+<section id="jg" data-gs-game class="jg relative w-full flex flex-col items-center justify-center px-3 py-6" style="min-height:calc(100svh - var(--gs-brand-h, 0px));background:#0b1026;color:#f5f3ff">
+  <script>
+/* Kit de sonido de Ghosty (8bit): sintetizado con WebAudio, sin archivos. */
+(() => {
+  if (window.gsSfx) return;
+  const CFG = {"vol":0.09,"bank":{"coin":{"wave":"square","vol":1,"notes":[{"f":988,"d":0.07},{"f":1319,"d":0.22}]},"hit":{"wave":"sawtooth","vol":1,"notes":[{"f":220,"to":70,"d":0.18}]},"start":{"wave":"square","vol":1,"notes":[{"f":523,"d":0.08},{"f":784,"d":0.08},{"f":1047,"d":0.16}]},"gameover":{"wave":"triangle","vol":1,"notes":[{"f":494,"d":0.18},{"f":415,"d":0.18},{"f":349,"d":0.18},{"f":262,"to":196,"d":0.5}]}},"music":{"scale":[0,2,4,7,9],"tempo":150,"lead":"square","bass":"triangle"}};
+  let ctx = null, master = null, muted = false;
+  try { muted = localStorage.getItem("gs-mute") === "1"; } catch {}
+  function ensure() {
+    if (ctx) return ctx;
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ctx.destination); } catch { ctx = null; }
+    return ctx;
+  }
+  // El navegador sólo deja sonar tras un gesto: cualquiera sirve (toque, clic o tecla).
+  const unlock = () => { const c = ensure(); if (c && c.state !== "running") c.resume(); };
+  ["pointerdown", "keydown", "touchstart"].forEach((t) => window.addEventListener(t, unlock, { capture: true, passive: true }));
+  let noiseBuf = null;
+  function noise(c) {
+    if (noiseBuf) return noiseBuf;
+    noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return noiseBuf;
+  }
+  function tone(c, wave, f, to, t0, dur, vol) {
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    g.connect(master);
+    let src;
+    if (wave === "noise") { src = c.createBufferSource(); src.buffer = noise(c); const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(3000, t0); lp.frequency.exponentialRampToValueAtTime(200, t0 + dur); src.connect(lp).connect(g); }
+    else { src = c.createOscillator(); src.type = wave; src.frequency.setValueAtTime(f, t0); if (to) src.frequency.exponentialRampToValueAtTime(to, t0 + dur); src.connect(g); }
+    src.start(t0); src.stop(t0 + dur + 0.02);
+  }
+  window.gsSfx = {
+    play(name) {
+      const s = CFG.bank[name]; const c = ensure(); if (!s || !c || c.state !== "running") return;
+      let t = c.currentTime;
+      for (const n of s.notes) { tone(c, s.wave, n.f, n.to, t, n.d, CFG.vol * (s.vol || 1)); t += n.d * 0.9; }
+    },
+    events: Object.keys(CFG.bank),
+  };
+  // Música generativa: arpegio en la escala del estilo; la intensidad sube el tempo y suma bajo.
+  let timer = null, step = 0, intensity = 0;
+  const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
+  function tick() {
+    const c = ensure(); const M = CFG.music; if (!M || !c || c.state !== "running") return;
+    const sc = M.scale, oct = step % 16 < 8 ? 72 : 76;
+    const deg = [0, 2, 4, 2, 1, 3, 4, 3][step % 8] % sc.length;
+    tone(c, M.lead, midi(oct + sc[deg]), 0, c.currentTime, 0.12, CFG.vol * 0.35);
+    if (intensity > 0.3 && step % 2 === 0) tone(c, M.bass, midi(48 + sc[(step >> 3) % sc.length]), 0, c.currentTime, 0.2, CFG.vol * 0.5);
+    if (intensity > 0.7 && step % 4 === 2) tone(c, "noise", 1, 0, c.currentTime, 0.05, CFG.vol * 0.3);
+    step++;
+  }
+  function schedule() { clearInterval(timer); const M = CFG.music; if (!M) return; timer = setInterval(tick, 60000 / (M.tempo * (1 + intensity * 0.5)) / 2); }
+  window.gsMusic = {
+    start() { if (CFG.music && !timer) { step = 0; schedule(); } },
+    stop() { clearInterval(timer); timer = null; },
+    setIntensity(v) { const n = Math.max(0, Math.min(1, Number(v) || 0)); if (Math.abs(n - intensity) > 0.05) { intensity = n; if (timer) schedule(); } },
+  };
+  window.gsAudio = {
+    get muted() { return muted; },
+    toggleMute() { muted = !muted; try { localStorage.setItem("gs-mute", muted ? "1" : "0"); } catch {} if (master) master.gain.value = muted ? 0 : 1; return muted; },
+  };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) ctx && ctx.suspend && ctx.suspend(); else ctx && ctx.resume && ctx.resume(); });
+})();
+</script>
+  <h2 class="jg-title text-2xl md:text-4xl font-extrabold text-center mb-3 tracking-tight">Star Catcher</h2>
+  <div class="jg-wrap relative rounded-3xl overflow-hidden" style="aspect-ratio:3/4;width:min(100%,calc((100svh - var(--gs-brand-h, 0px) - 150px) * 0.75))">
+    <canvas class="jg-canvas absolute inset-0 w-full h-full block outline-none" tabindex="0" aria-label="Game: Star Catcher"></canvas>
+    <button class="jg-mute absolute top-3 right-3 w-11 h-11 rounded-full text-xl" aria-label="Sound">🔊</button>
+    <div class="jg-pad absolute inset-x-0 bottom-0 flex justify-between p-4 pointer-events-none">
+      <button class="jg-btn pointer-events-auto" data-action="left" aria-label="Left">◀</button>
+      <button class="jg-btn pointer-events-auto" data-action="right" aria-label="Right">▶</button>
+    </div>
+  </div>
+  <p class="jg-help text-center text-sm mt-3" style="opacity:.75">Arrows or A/D · on a phone, buttons or drag · Space or tap to start</p>
+  <style>
+    #jg .jg-wrap { box-shadow: 0 0 0 1px rgba(245,243,255,.18), 0 18px 40px rgba(0,0,0,.35); }
+    #jg .jg-canvas { touch-action: none; }
+    #jg .jg-btn, #jg .jg-mute { color: #fff; background: rgba(255,255,255,.14); border: 3px solid rgba(255,255,255,.75);
+      touch-action: none; user-select: none; -webkit-user-select: none; }
+    #jg .jg-btn { width: 76px; height: 76px; border-radius: 9999px; font-size: 30px; }
+    @media (hover: hover) and (pointer: fine) { #jg .jg-pad { display: none; } }
+  </style>
+  <script>
+  (() => {
+    const root = document.getElementById("jg");
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = "1";
+    const canvas = root.querySelector(".jg-canvas");
+    const ctx = canvas.getContext("2d");
+    const sfx = (n) => { try { window.gsSfx && window.gsSfx.play(n); } catch {} };
+    const music = (fn, v) => { try { window.gsMusic && window.gsMusic[fn](v); } catch {} };
+    const AUTOPLAY = location.hash === "#gs-autoplay";   // the playtest: a bot starts and plays
+
+    // ── Fixed W×H world scaled to the real canvas with DPR (sharp, never size 0) ──
+    const W = 360, H = 480;
+    let scale = 1;
+    function resize() {
+      const r = canvas.getBoundingClientRect();
+      if (!r.width) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(r.width * dpr);
+      canvas.height = Math.round(r.height * dpr);
+      scale = canvas.width / W;
+    }
+    new ResizeObserver(resize).observe(canvas);
+    resize();
+
+    // ── Input as ACTIONS (keyboard, drag and buttons end up in the same place) ──
+    const KEYS = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "up", KeyW: "up",
+                   ArrowDown: "down", KeyS: "down", Space: "start", Enter: "start" };
+    const held = new Set();
+    let pressed = new Set(), focused = false, pointerX = null, pointerY = null;   // pointerX/Y: where the finger is, in world units
+    canvas.addEventListener("focus", () => (focused = true));
+    canvas.addEventListener("blur", () => { focused = false; held.clear(); });
+    window.addEventListener("keydown", (e) => {
+      const a = KEYS[e.code];
+      if (!a || !focused) return;             // only while the game has focus: the page never scrolls
+      e.preventDefault();
+      if (!held.has(a)) pressed.add(a);
+      held.add(a);
+    });
+    window.addEventListener("keyup", (e) => { const a = KEYS[e.code]; if (a) held.delete(a); });
+    const track = (e) => { const r = canvas.getBoundingClientRect(); pointerX = ((e.clientX - r.left) / r.width) * W; pointerY = ((e.clientY - r.top) / r.height) * H; };
+    canvas.addEventListener("pointerdown", (e) => { e.preventDefault(); canvas.focus(); pressed.add("start"); track(e); }, { passive: false });
+    canvas.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse" || e.buttons) track(e); });
+    ["pointerup", "pointercancel"].forEach((t) => canvas.addEventListener(t, () => (pointerX = pointerY = null)));
+    root.querySelectorAll(".jg-btn").forEach((b) => {
+      const a = b.dataset.action;
+      b.addEventListener("pointerdown", (e) => { e.preventDefault(); held.add(a); pressed.add(a); pressed.add("start"); }, { passive: false });
+      ["pointerup", "pointercancel", "pointerleave"].forEach((t) => b.addEventListener(t, () => held.delete(a)));
+    });
+    const muteBtn = root.querySelector(".jg-mute");
+    const paintMute = () => (muteBtn.textContent = window.gsAudio && window.gsAudio.muted ? "🔇" : "🔊");
+    muteBtn.addEventListener("click", () => { window.gsAudio && window.gsAudio.toggleMute(); paintMute(); });
+    paintMute();
+
+    // ── High score ──
+    let best = 0;
+    try { best = Number(localStorage.getItem("jg-best")) || 0; } catch {}
+    const saveBest = () => { try { localStorage.setItem("jg-best", String(best)); } catch {} };
+
+    // ── Juice: trauma (decaying shake), hitstop, flash, particles and popping numbers ──
+    let trauma = 0, hitstop = 0, flash = 0;
+    const parts = [], pops = [];
+    const kick = (t) => (trauma = Math.min(1, trauma + t));
+    function burst(x, y, color, n = 14, speed = 140) {
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, s = speed * (0.4 + Math.random());
+        parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.6, max: 0.6, color, r: 2 + Math.random() * 3 });
+      }
+    }
+    const pop = (x, y, text, color) => pops.push({ x, y, text, color, life: 0.8 });
+
+    // ── Background: 3 parallax star layers (drawn on the canvas, not CSS) ──
+    const layers = [0.15, 0.35, 0.7].map((sp, li) =>
+      Array.from({ length: 26 - li * 6 }, () => ({ x: Math.random() * W, y: Math.random() * H, sp, r: 0.6 + li * 0.7 })));
+
+    // ═════════════════════════ GAME (rewrite this with YOUR design) ═════════════════════════
+    // One role per color: background #0b1026 · hero #f5f3ff/#a78bfa · danger #ff5a4f · reward #ffd23f · accent #4ee6c5
+    const C = { bg: "#0b1026", hero: "#f5f3ff", heroShade: "#a78bfa", danger: "#ff5a4f", reward: "#ffd23f", accent: "#4ee6c5", ink: "#f5f3ff" };
+    let state = "start";      // start → play → over
+    let score = 0, lives = 3, t = 0, spawn = 0, combo = 0, invuln = 0;
+    const hero = { x: W / 2, y: H - 118, vx: 0, r: 20, squash: 0 };
+    let things = [];            // { kind: "star"|"rock", x, y, vx, vy, r, spin }
+
+    function reset() {
+      score = 0; lives = 3; t = 0; spawn = 0; combo = 0; invuln = 0; things = [];
+      hero.x = W / 2; hero.vx = 0;
+    }
+    function begin() { reset(); state = "play"; sfx("start"); music("start"); }
+    function lose() {
+      state = "over"; kick(0.8); flash = 0.2; burst(hero.x, hero.y, C.heroShade, 30, 200);
+      sfx("gameover"); music("stop");
+      if (score > best) { best = score; saveBest(); }
+    }
+
+    // #gs-autoplay bot: heads for the nearest star and runs from the meteor about to land.
+    function botDir() {
+      const rock = things.filter((k) => k.kind === "rock" && k.y < hero.y && hero.y - k.y < 160).sort((a, b) => Math.abs(a.x - hero.x) - Math.abs(b.x - hero.x))[0];
+      if (rock && Math.abs(rock.x - hero.x) < 50) return rock.x > hero.x ? -1 : 1;
+      const star = things.filter((k) => k.kind === "star").sort((a, b) => b.y - a.y)[0];
+      return star ? Math.sign(star.x - hero.x) : 0;
+    }
+
+    function update(dt) {
+      if (state !== "play") {
+        if (pressed.has("start") || (AUTOPLAY && state === "start")) begin();
+        return;
+      }
+      t += dt;
+      music("setIntensity", Math.min(1, t / 60));
+      // Movement with acceleration and inertia (never linear)
+      let dir = (held.has("right") ? 1 : 0) - (held.has("left") ? 1 : 0);
+      if (pointerX != null) dir = Math.abs(pointerX - hero.x) < 6 ? 0 : Math.sign(pointerX - hero.x);
+      if (AUTOPLAY) dir = botDir();
+      hero.vx += (dir * 300 - hero.vx) * Math.min(1, dt * 10);
+      hero.x = Math.max(hero.r, Math.min(W - hero.r, hero.x + hero.vx * dt));
+      hero.squash *= Math.pow(0.001, dt);
+      invuln = Math.max(0, invuln - dt);
+      // Stars (reward) and meteors (danger) spawn; difficulty grows with time
+      spawn -= dt;
+      if (spawn <= 0) {
+        spawn = Math.max(0.32, 0.85 - t * 0.012);
+        const rock = Math.random() < Math.min(0.65, 0.35 + t * 0.006);
+        const vx = rock ? (Math.random() - 0.5) * 60 : 0;
+        things.push({ kind: rock ? "rock" : "star", x: 20 + Math.random() * (W - 40), y: -20, vx, vy: (rock ? 120 : 90) + t * 3 + Math.random() * 50, r: rock ? 13 + Math.random() * 6 : 12, spin: Math.random() * 6 });
+      }
+      for (const k of things) { k.x += k.vx * dt; k.y += k.vy * dt; k.spin += dt * 3; }
+      // Collisions
+      for (const k of things) {
+        if (k.dead || Math.hypot(k.x - hero.x, k.y - hero.y) > k.r + hero.r - 4) continue;
+        if (k.kind === "star") {
+          k.dead = true; combo++; const pts = 10 * Math.min(5, combo); score += pts;
+          hero.squash = 0.35; burst(k.x, k.y, C.reward, 12, 120); pop(k.x, k.y - 10, `+${pts}`, C.reward); sfx("coin");
+        } else if (!invuln) {
+          k.dead = true; lives--; combo = 0; invuln = 1.2; hitstop = 0.07; flash = 0.12; kick(0.5);
+          burst(k.x, k.y, C.danger, 18, 180); sfx("hit");
+          if (lives <= 0) lose();
+        }
+      }
+      things = things.filter((k) => !k.dead && k.y < H + 30);
+    }
+
+    // The hero, drawn on the canvas (no emoji): it leans into the turn and squashes when it scores.
+    function drawHero(x, y, r, squash, vx) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(1 + squash * 0.5, 1 - squash * 0.4); ctx.rotate(vx / 1100);
+      ctx.fillStyle = "rgba(78,230,197,.75)"; ctx.beginPath(); ctx.arc(0, -r * 0.1, r * 0.62, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#0b1026"; ctx.beginPath(); ctx.arc(-5 + vx / 90, -r * 0.35, 2.6, 0, 7); ctx.arc(5 + vx / 90, -r * 0.35, 2.6, 0, 7); ctx.fill();
+      ctx.fillStyle = C.hero; ctx.beginPath(); ctx.ellipse(0, r * 0.12, r * 1.25, r * 0.42, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = C.heroShade; ctx.beginPath(); ctx.ellipse(0, r * 0.28, r * 0.95, r * 0.24, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = C.reward;
+      for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.arc(i * r * 0.6, r * 0.28, Math.sin(t * 8 + i) > 0 ? 2.6 : 1.8, 0, 7); ctx.fill(); }
+      ctx.restore();
+    }
+    function drawStar(k) {
+      ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(k.spin); ctx.fillStyle = C.reward;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5 - Math.PI / 2, rr = i % 2 ? k.r * 0.45 : k.r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    function drawRock(k) {
+      // The trail points BACKWARDS from the motion: rotate with atan2(vy, vx).
+      const ang = Math.atan2(k.vy, k.vx);
+      ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(ang);
+      ctx.fillStyle = "rgba(255,90,79,.35)"; ctx.beginPath(); ctx.moveTo(-k.r * 3.2, 0); ctx.lineTo(0, -k.r * 0.8); ctx.lineTo(0, k.r * 0.8); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = C.danger; ctx.beginPath(); ctx.arc(0, 0, k.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.arc(k.r * 0.3, -k.r * 0.2, k.r * 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+      for (const L of layers) for (const s of L) { ctx.fillStyle = `rgba(245,243,255,${0.25 + s.sp * 0.6})`; ctx.fillRect(s.x, s.y, s.r, s.r); }
+      for (const k of things) (k.kind === "star" ? drawStar : drawRock)(k);
+      if (state !== "over" && !(invuln > 0 && Math.floor(invuln * 12) % 2)) drawHero(hero.x, hero.y + (state === "start" ? Math.sin(performance.now() / 300) * 6 : 0), hero.r, hero.squash, hero.vx);
+      // Large HUD, readable on a phone
+      ctx.fillStyle = C.ink; ctx.font = "800 20px system-ui, sans-serif"; ctx.textBaseline = "top";
+      ctx.textAlign = "left"; ctx.fillText(`★ ${score}`, 14, 14);
+      ctx.textAlign = "right"; ctx.fillStyle = C.danger; ctx.fillText("♥".repeat(Math.max(0, lives)), W - 88, 14);
+      if (state !== "play") {
+        ctx.fillStyle = "rgba(11,16,38,.72)"; ctx.fillRect(0, 0, W, H);
+        ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = C.ink;
+        ctx.font = "900 34px system-ui, sans-serif";
+        ctx.fillText(state === "start" ? "Catch the stars" : "Game over!", W / 2, H / 2 - 40);
+        ctx.font = "600 17px system-ui, sans-serif"; ctx.fillStyle = C.accent;
+        ctx.fillText(state === "start" ? "Tap or press Space" : `${score} points · best ${best}`, W / 2, H / 2 + 4);
+        if (state === "over") { ctx.fillStyle = C.ink; ctx.fillText("Tap to play again", W / 2, H / 2 + 34); }
+      }
+    }
+    // ══════════════════════════════════════════════════════════════════════════════════════
+
+    function step(dt) {
+      if (hitstop > 0) { hitstop -= dt; pressed = new Set(); return; }   // freeze the impact for 40–80 ms
+      for (const L of layers) for (const s of L) { s.y += s.sp * 60 * dt * (state === "play" ? 2 : 1); if (s.y > H) { s.y = 0; s.x = Math.random() * W; } }
+      update(dt);
+      pressed = new Set();
+      trauma = Math.max(0, trauma - dt * 1.6); flash = Math.max(0, flash - dt);
+      for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 200 * dt; p.life -= dt; }
+      for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1);
+      for (const p of pops) { p.y -= 40 * dt; p.life -= dt; }
+      for (let i = pops.length - 1; i >= 0; i--) if (pops[i].life <= 0) pops.splice(i, 1);
+    }
+
+    function render() {
+      const shake = trauma * trauma * 10;
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake);
+      draw();
+      for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+      ctx.globalAlpha = 1;
+      for (const p of pops) {
+        const k = 1 - p.life / 0.8, s = k < 0.2 ? 0.6 + k * 3 : 1.2 - (k - 0.2) * 0.25;   // overshoot on entry
+        ctx.save(); ctx.translate(p.x, p.y); ctx.scale(s, s); ctx.globalAlpha = Math.min(1, p.life * 2);
+        ctx.font = "900 18px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 4; ctx.strokeStyle = "#000"; ctx.strokeText(p.text, 0, 0); ctx.fillStyle = p.color; ctx.fillText(p.text, 0, 0);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      if (flash > 0) { ctx.setTransform(scale, 0, 0, scale, 0, 0); ctx.fillStyle = `rgba(255,255,255,${flash * 3})`; ctx.fillRect(0, 0, W, H); }
+    }
+
+    // ── Loop: rAF + capped dt; pauses off-screen or in a hidden tab ──
+    let last = 0, visible = true, running = false;
+    function frame(now) {
+      if (!visible || document.hidden) { running = false; return; }
+      const dt = Math.min((now - last) / 1000 || 0, 1 / 30);
+      last = now; step(dt); render(); requestAnimationFrame(frame);
+    }
+    function start() { if (running) return; running = true; last = performance.now(); requestAnimationFrame(frame); }
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) start(); }).observe(canvas);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) start(); });
+    render(); start();
+
+    // ── Hooks for hands-free testing ──
+    window.jgDebug = {
+      render_game_to_text: () => JSON.stringify({ state, score, lives, best, things: things.length, hero: Math.round(hero.x) }),
+      advanceTime: (ms) => { const n = Math.max(1, Math.round(ms / (1000 / 60))); for (let i = 0; i < n; i++) step(1 / 60); render(); },
+      press: (a) => pressed.add(a),
+    };
+  })();
+  </script>
+</section>
+
+<script>
+  // The game is the whole page: the keyboard works without a click first.
+  document.querySelector("[data-gs-game] canvas")?.focus({ preventScroll: true });
+</script>
+</body>
+</html>

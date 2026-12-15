@@ -1,0 +1,7 @@
+{
+  "name": "my-game",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // Files in public/ are served first; the Worker only answers what is not a file.
+  "assets": { "directory": "./public" }
+}
